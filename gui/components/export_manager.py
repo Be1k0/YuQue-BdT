@@ -176,6 +176,8 @@ class ExportManagerMixin:
                         image_file_prefix=self.image_file_prefix,
                         yuque_cdn_domain=self.yuque_cdn_domain,
                         markdown_meta=markdown_meta,
+                        asset_storage_mode=getattr(self, "asset_storage_mode", "doc_folder"),
+                        export_root_dir=getattr(answer, "output_dir", None),
                     )
                 else:
                     self.log_handler.emit_log("未找到 Markdown 文件，跳过文档资源处理")

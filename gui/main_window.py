@@ -75,6 +75,7 @@ class YuqueGUI(QMainWindow, LoginManagerMixin, BookManagerMixin, ArticleManagerM
         self.image_rename_mode = 'asc'  # 图片重命名模式
         self.image_file_prefix = 'image-'  # 图片文件前缀
         self.yuque_cdn_domain = 'cdn.nlark.com'  # 语雀CDN域名
+        self.asset_storage_mode = 'doc_folder'  # 附件存放模式: doc_folder / shared_assets
         self.enable_debug = False  # 调试模式
         self.disable_ssl = GLOBAL_CONFIG.disable_ssl # 禁用SSL验证
         self.enable_update_proxy = GLOBAL_CONFIG.enable_update_proxy  # 程序更新下载加速

@@ -5,6 +5,7 @@ URL: https://github.com/Be1k0/YuQue-BdT
 
 import html
 import json
+import os
 import mimetypes
 import re
 from dataclasses import dataclass
@@ -203,6 +204,8 @@ class MarkdownAssetLocalizer:
         image_rename_mode: str = "asc",
         image_file_prefix: str = "image-",
         yuque_cdn_domain: str = "cdn.nlark.com",
+        asset_storage_mode: str = "doc_folder",
+        asset_root_dir: Optional[str] = None,
     ):
         self.cookie_string = cookie_string.strip()
         self.max_workers = max(1, int(max_workers))
@@ -210,6 +213,8 @@ class MarkdownAssetLocalizer:
         self.image_rename_mode = image_rename_mode
         self.image_file_prefix = image_file_prefix or "image-"
         self.yuque_cdn_domain = (yuque_cdn_domain or "cdn.nlark.com").strip().lower()
+        self.asset_storage_mode = asset_storage_mode if asset_storage_mode in ("doc_folder", "shared_assets") else "doc_folder"
+        self.asset_root_dir = Path(asset_root_dir) if asset_root_dir else None
         self.session = requests.Session()
         self.session.headers.update({"User-Agent": USER_AGENT})
         self.doc_cache: Dict[int, Dict[str, CardInfo]] = {}
@@ -317,6 +322,12 @@ class MarkdownAssetLocalizer:
         return count
 
     def _resolve_output_paths(self, source_path: Path) -> Tuple[Path, Path]:
+        if self.asset_storage_mode == "shared_assets":
+            root_dir = self.asset_root_dir if self.asset_root_dir else source_path.parent
+            asset_dir = root_dir / "assets"
+            asset_dir.mkdir(parents=True, exist_ok=True)
+            return source_path, asset_dir
+
         parent_dir = source_path.parent
         folder_name = source_path.stem
         # 已经是“同名目录 + Markdown”结构时，直接复用现有目录。
@@ -489,8 +500,9 @@ class MarkdownAssetLocalizer:
             raise RuntimeError("附件输出目录未初始化")
 
         candidate = self.asset_dir / sanitize_filename(filename)
-        # 用内存占位，避免同一轮处理中出现重名覆盖。
-        if candidate not in self.reserved_paths:
+        check_disk = self.asset_storage_mode == "shared_assets"
+        # 用内存占位（共享 assets 目录同时检查磁盘），避免重名覆盖。
+        if candidate not in self.reserved_paths and (not check_disk or not candidate.exists()):
             self.reserved_paths.add(candidate)
             return candidate
 
@@ -499,7 +511,7 @@ class MarkdownAssetLocalizer:
         index = 1
         while True:
             next_candidate = self.asset_dir / f"{stem}_{index}{suffix}"
-            if next_candidate not in self.reserved_paths:
+            if next_candidate not in self.reserved_paths and (not check_disk or not next_candidate.exists()):
                 self.reserved_paths.add(next_candidate)
                 return next_candidate
             index += 1
@@ -539,7 +551,8 @@ class MarkdownAssetLocalizer:
     def to_markdown_path(self, path: Path) -> str:
         if not self.output_md_path:
             return path.name
-        return path.relative_to(self.output_md_path.parent).as_posix()
+        rel = os.path.relpath(str(path), str(self.output_md_path.parent))
+        return Path(rel).as_posix()
 
     def replace_one_link(self, match: re.Match[str]) -> str:
         if not self.stats:

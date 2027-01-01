@@ -140,6 +140,26 @@ class SettingsManagerMixin:
         rename_layout.addStretch()
         image_layout.addLayout(rename_layout)
 
+        # 附件存放方式设置
+        asset_mode_layout = QHBoxLayout()
+        asset_mode_label = QLabel("附件存放方式:")
+        asset_mode_label.setMinimumWidth(100)
+        self.asset_mode_button_group = QButtonGroup()
+        self.asset_mode_doc_radio = QRadioButton("每篇文档独立文件夹")
+        self.asset_mode_shared_radio = QRadioButton("知识库根目录 assets/（不单独建文档文件夹）")
+        self.asset_mode_button_group.addButton(self.asset_mode_doc_radio, 0)
+        self.asset_mode_button_group.addButton(self.asset_mode_shared_radio, 1)
+        if getattr(self, "asset_storage_mode", "doc_folder") == "shared_assets":
+            self.asset_mode_shared_radio.setChecked(True)
+        else:
+            self.asset_mode_doc_radio.setChecked(True)
+        self.asset_mode_button_group.buttonClicked.connect(self.auto_save_settings)
+        asset_mode_layout.addWidget(asset_mode_label)
+        asset_mode_layout.addWidget(self.asset_mode_doc_radio)
+        asset_mode_layout.addWidget(self.asset_mode_shared_radio)
+        asset_mode_layout.addStretch()
+        image_layout.addLayout(asset_mode_layout)
+
         # 图片文件前缀设置
         file_prefix_layout = QHBoxLayout()
         file_prefix_label = QLabel("图片文件前缀:")
@@ -305,6 +325,8 @@ class SettingsManagerMixin:
                 )
 
             self.image_rename_mode = new_image_rename_mode
+            if hasattr(self, "asset_mode_shared_radio"):
+                self.asset_storage_mode = "shared_assets" if self.asset_mode_shared_radio.isChecked() else "doc_folder"
             self.image_file_prefix = new_image_file_prefix
             self.yuque_cdn_domain = new_yuque_cdn_domain
             self.update_proxy_base_url = new_update_proxy_base_url

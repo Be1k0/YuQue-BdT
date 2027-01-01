@@ -54,6 +54,8 @@ class ExportController(BaseController):
         image_file_prefix: str,
         yuque_cdn_domain: str,
         markdown_meta: Optional[Dict[str, Dict[str, str]]] = None,
+        asset_storage_mode: str = "doc_folder",
+        export_root_dir: Optional[str] = None,
     ):
         """处理 Markdown 文档中的资源链接
         
@@ -94,6 +96,17 @@ class ExportController(BaseController):
                 def on_localizer_progress(processed, total):
                     self.image_download_progress.emit(processed, total, current_filename)
 
+                asset_root_dir = None
+                if asset_storage_mode == "shared_assets" and export_root_dir:
+                    try:
+                        rel_parts = os.path.relpath(os.path.abspath(md_file), os.path.abspath(export_root_dir)).split(os.sep)
+                        if rel_parts and rel_parts[0] not in ("..", ".") and len(rel_parts) > 1:
+                            asset_root_dir = os.path.join(export_root_dir, rel_parts[0])
+                        else:
+                            asset_root_dir = export_root_dir
+                    except ValueError:
+                        asset_root_dir = os.path.dirname(md_file)
+
                 localizer = MarkdownAssetLocalizer(
                     cookie_string=cookie_string,
                     max_workers=download_threads,
@@ -101,6 +114,8 @@ class ExportController(BaseController):
                     image_rename_mode=image_rename_mode,
                     image_file_prefix=image_file_prefix,
                     yuque_cdn_domain=yuque_cdn_domain,
+                    asset_storage_mode=asset_storage_mode,
+                    asset_root_dir=asset_root_dir,
                 )
 
                 func = functools.partial(
